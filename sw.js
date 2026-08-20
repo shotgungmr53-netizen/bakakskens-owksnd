@@ -1,4 +1,4 @@
-const CACHE_NAME = "school-schedule-v1";
+const CACHE_NAME = "school-schedule-v2";
 
 const FILES = [
   "./",
@@ -6,6 +6,8 @@ const FILES = [
   "./manifest.json"
 ];
 
+
+// Install new version
 self.addEventListener("install", event => {
 
   event.waitUntil(
@@ -20,23 +22,24 @@ self.addEventListener("install", event => {
 });
 
 
+// Delete old versions
 self.addEventListener("activate", event => {
 
   event.waitUntil(
 
     caches
       .keys()
-      .then(keys =>
+      .then(keys => {
 
-        Promise.all(
+        return Promise.all(
 
           keys
             .filter(key => key !== CACHE_NAME)
             .map(key => caches.delete(key))
 
-        )
+        );
 
-      )
+      })
       .then(() => self.clients.claim())
 
   );
@@ -44,6 +47,7 @@ self.addEventListener("activate", event => {
 });
 
 
+// Load cached version first
 self.addEventListener("fetch", event => {
 
   event.respondWith(
