@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#93c47d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My Schedule">
+
+  <link rel="manifest" href="manifest.json">
+
+  <title>My School Day</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f5f2;
+      color: #202420;
+    }
+
+    header {
+      background: #93c47d;
+      padding: 22px 18px 18px;
+      border-radius: 0 0 22px 22px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-inner,
+    main {
+      max-width: 650px;
+      margin: auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .date {
+      margin-top: 4px;
+      opacity: .75;
+    }
+
+    .clock {
+      font-size: 21px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    .current {
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .progress {
+      height: 7px;
+      background: #e2e8df;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #4f8e3e;
+      transition: width .5s;
+    }
+
+    main {
+      padding: 14px;
+    }
+
+    .section-title {
+      margin: 20px 4px 8px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      color: #596158;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      margin: 9px 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    }
+
+    .schedule-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .time {
+      width: 95px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: #687168;
+    }
+
+    .name {
+      flex: 1;
+      font-weight: 650;
+    }
+
+    input[type="checkbox"] {
+      width: 23px;
+      height: 23px;
+      accent-color: #6aa957;
+    }
+
+    .done .name {
+      text-decoration: line-through;
+      opacity: .4;
+    }
+
+    .active {
+      outline: 3px solid #93c47d;
+      background: #f0f8ed;
+    }
+
+    .top-card {
+      padding: 15px;
+    }
+
+    button {
+      border: 0;
+      background: #202420;
+      color: white;
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    .small {
+      color: #687168;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    footer {
+      text-align: center;
+      color: #777;
+      font-size: 12px;
+      padding: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+
+    <h1>My School Day</h1>
+
+    <div class="date" id="date"></div>
+
+    <div class="clock" id="clock"></div>
+
+    <div class="current" id="current">
+      Loading...
+    </div>
+
+    <div class="progress">
+      <div class="progress-fill" id="progress"></div>
+    </div>
+
+  </div>
+</header>
+
+<main>
+
+  <div class="card top-card">
+    <strong>Today's Schedule</strong>
+
+    <div class="small">
+      Your current activity is highlighted automatically.
+      Check things off as you go.
+    </div>
+
+    <button onclick="resetChecks()">
+      Reset Today
+    </button>
+  </div>
+
+  <div id="schedule"></div>
+
+</main>
+
+<footer>
+  Wake: 5:30 AM • Sleep: 9:45 PM
+</footer>
+
+<script>
+
+const schedule = [
+
+  // MORNING
+  ["Morning", "5:30 AM", "Wake up"],
+  ["Morning", "5:30–5:45", "Shower"],
+  ["Morning", "5:45–6:00", "Brush teeth, deodorant, get dressed"],
+  ["Morning", "6:00–6:20", "Breakfast"],
+  ["Morning", "6:20–6:45", "Finish getting ready"],
+  ["Morning", "6:45–7:10", "Homework / studying / productive time"],
+  ["Morning", "7:10–7:20", "Pack up + grab everything"],
+  ["Morning", "7:20–7:30", "Final prep + get on bus"],
+
+  // SCHOOL
+  ["School", "7:30–8:00", "Bus ride to school"],
+  ["School", "8:00–8:15", "Free period"],
+  ["School", "8:15–8:25", "Homeroom"],
+  ["School", "8:25–9:45", "Period 1"],
+  ["School", "9:45–11:05", "Period 2"],
+  ["School", "11:05–12:35", "Period 3"],
+  ["School", "12:35–1:05", "Lunch"],
+  ["School", "1:05–1:40", "Advisory"],
+  ["School", "1:40–3:00", "Period 4"],
+  ["School", "3:00–3:30", "Dismissal + bus ride home"],
+
+  // AFTER SCHOOL
+  ["After School", "3:30–3:50", "Snack + decompress"],
+  ["After School", "3:50–6:00", "LLCS jobs / work"],
+  ["After School", "6:00–6:30", "Dinner"],
+  ["After School", "6:30–7:45", "Homework / studying"],
+  ["After School", "7:45–8:30", "Exercise / bike / outside"],
+  ["After School", "8:30–9:05", "Free time"],
+  ["After School", "9:05–9:25", "Pack backpack + lay out clothes"],
+  ["After School", "9:25–9:45", "Brush teeth + wind down"],
+  ["After School", "9:45 PM", "Sleep"]
+
+];
+
+
+// -----------------------------
+// BUILD SCHEDULE
+// -----------------------------
+
+const container = document.getElementById("schedule");
+
+const groups = {};
+
+schedule.forEach((item, index) => {
+
+  const section = item[0];
+
+  if (!groups[section]) {
+    groups[section] = [];
+  }
+
+  groups[section].push({
+    data: item,
+    index: index
+  });
+
+});
+
+
+for (const section in groups) {
+
+  const title = document.createElement("div");
+
+  title.className = "section-title";
+  title.textContent = section;
+
+  container.appendChild(title);
+
+
+  groups[section].forEach(item => {
+
+    const [_, time, name] = item.data;
+
+    const card = document.createElement("div");
+
+    card.className = "card schedule-item";
+
+    card.id = "row-" + item.index;
+
+
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.id = "check-" + item.index;
+
+
+    const saved =
+      localStorage.getItem(checkbox.id) === "true";
+
+    checkbox.checked = saved;
+
+    if (saved) {
+      card.classList.add("done");
+    }
+
+
+    checkbox.addEventListener("change", () => {
+
+      localStorage.setItem(
+        checkbox.id,
+        checkbox.checked
+      );
+
+      card.classList.toggle(
+        "done",
+        checkbox.checked
+      );
+
+    });
+
+
+    const timeElement = document.createElement("div");
+
+    timeElement.className = "time";
+    timeElement.textContent = time;
+
+
+    const nameElement = document.createElement("div");
+
+    nameElement.className = "name";
+    nameElement.textContent = name;
+
+
+    card.appendChild(checkbox);
+    card.appendChild(timeElement);
+    card.appendChild(nameElement);
+
+    container.appendChild(card);
+
+  });
+
+}
+
+
+// -----------------------------
+// RESET
+// -----------------------------
+
+function resetChecks() {
+
+  schedule.forEach((_, index) => {
+
+    localStorage.removeItem(
+      "check-" + index
+    );
+
+  });
+
+  location.reload();
+
+}
+
+
+// -----------------------------
+// TIME HELPERS
+// -----------------------------
+
+function convertTime(timeString) {
+
+  const match = timeString.match(
+    /(\d+):(\d+)\s*(AM|PM)/i
+  );
+
+  if (!match) return null;
+
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const period = match[3].toUpperCase();
+
+  if (period === "AM" && hours === 12) {
+    hours = 0;
+  }
+
+  if (period === "PM" && hours !== 12) {
+    hours += 12;
+  }
+
+  return hours * 60 + minutes;
+
+}
+
+
+function parseRange(timeString) {
+
+  const parts = timeString.split("–");
+
+  if (parts.length !== 2) {
+    return null;
+  }
+
+  const start = convertTime(parts[0]);
+  const end = convertTime(parts[1]);
+
+  if (start === null || end === null) {
+    return null;
+  }
+
+  return {
+    start,
+    end
+  };
+
+}
+
+
+// -----------------------------
+// UPDATE CLOCK
+// -----------------------------
+
+function updateClock() {
+
+  const now = new Date();
+
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+
+  const currentMinutes =
+    hours * 60 + minutes;
+
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString(
+      undefined,
+      {
+        weekday: "long",
+        month: "long",
+        day: "numeric"
+      }
+    );
+
+
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString(
+      [],
+      {
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit"
+      }
+    );
+
+
+  let currentIndex = -1;
+
+
+  schedule.forEach((item, index) => {
+
+    const range = parseRange(item[1]);
+
+    if (!range) return;
+
+    if (
+      currentMinutes >= range.start &&
+      currentMinutes < range.end
+    ) {
+
+      currentIndex = index;
+
+    }
+
+  });
+
+
+  document
+    .querySelectorAll(".schedule-item")
+    .forEach(item => {
+      item.classList.remove("active");
+    });
+
+
+  if (currentIndex !== -1) {
+
+    const active =
+      document.getElementById(
+        "row-" + currentIndex
+      );
+
+    if (active) {
+
+      active.classList.add("active");
+
+      active.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+    }
+
+
+    document.getElementById("current").textContent =
+      "Now: " + schedule[currentIndex][2];
+
+  } else {
+
+    document.getElementById("current").textContent =
+      "Outside your scheduled blocks";
+
+  }
+
+
+  // Progress from 5:30 AM → 9:45 PM
+
+  const startOfDay = 5 * 60 + 30;
+  const endOfDay = 21 * 60 + 45;
+
+  let percent =
+    ((currentMinutes - startOfDay) /
+    (endOfDay - startOfDay)) * 100;
+
+  percent =
+    Math.max(0, Math.min(100, percent));
+
+  document.getElementById("progress").style.width =
+    percent + "%";
+
+}
+
+
+updateClock();
+
+setInterval(updateClock, 1000);
+
+
+// -----------------------------
+// SERVICE WORKER
+// -----------------------------
+
+if ("serviceWorker" in navigator) {
+
+  navigator.serviceWorker.register(
+    "sw.js"
+  );
+
+}
+
+</script>
+
+</body>
+</html>
