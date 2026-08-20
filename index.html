@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
   <meta name="theme-color" content="#93c47d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -57,12 +58,12 @@
 
     .current {
       margin-top: 5px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .progress {
       height: 7px;
-      background: #e2e8df;
+      background: rgba(255,255,255,.45);
       border-radius: 10px;
       overflow: hidden;
       margin-top: 12px;
@@ -100,10 +101,11 @@
       display: flex;
       align-items: center;
       gap: 11px;
+      transition: .2s;
     }
 
     .time {
-      width: 95px;
+      width: 100px;
       flex-shrink: 0;
       font-size: 13px;
       color: #687168;
@@ -118,6 +120,7 @@
       width: 23px;
       height: 23px;
       accent-color: #6aa957;
+      flex-shrink: 0;
     }
 
     .done .name {
@@ -128,6 +131,7 @@
     .active {
       outline: 3px solid #93c47d;
       background: #f0f8ed;
+      transform: scale(1.01);
     }
 
     .top-card {
@@ -181,9 +185,11 @@
   </div>
 </header>
 
+
 <main>
 
   <div class="card top-card">
+
     <strong>Today's Schedule</strong>
 
     <div class="small">
@@ -194,118 +200,334 @@
     <button onclick="resetChecks()">
       Reset Today
     </button>
+
   </div>
 
   <div id="schedule"></div>
 
 </main>
 
+
 <footer>
   Wake: 5:30 AM • Sleep: 9:45 PM
 </footer>
 
+
 <script>
+
+/*
+====================================================
+SCHEDULE
+====================================================
+
+Times are stored internally in 24-hour format.
+This prevents AM/PM bugs.
+*/
 
 const schedule = [
 
   // MORNING
-  ["Morning", "5:30 AM", "Wake up"],
-  ["Morning", "5:30–5:45", "Shower"],
-  ["Morning", "5:45–6:00", "Brush teeth, deodorant, get dressed"],
-  ["Morning", "6:00–6:20", "Breakfast"],
-  ["Morning", "6:20–6:45", "Finish getting ready"],
-  ["Morning", "6:45–7:10", "Homework / studying / productive time"],
-  ["Morning", "7:10–7:20", "Pack up + grab everything"],
-  ["Morning", "7:20–7:30", "Final prep + get on bus"],
+  {
+    section: "Morning",
+    start: 330,
+    end: 345,
+    display: "5:30–5:45 AM",
+    name: "Wake up + shower"
+  },
+
+  {
+    section: "Morning",
+    start: 345,
+    end: 360,
+    display: "5:45–6:00 AM",
+    name: "Brush teeth, deodorant, get dressed"
+  },
+
+  {
+    section: "Morning",
+    start: 360,
+    end: 380,
+    display: "6:00–6:20 AM",
+    name: "Breakfast"
+  },
+
+  {
+    section: "Morning",
+    start: 380,
+    end: 405,
+    display: "6:20–6:45 AM",
+    name: "Finish getting ready"
+  },
+
+  {
+    section: "Morning",
+    start: 405,
+    end: 430,
+    display: "6:45–7:10 AM",
+    name: "Homework / studying / productive time"
+  },
+
+  {
+    section: "Morning",
+    start: 430,
+    end: 440,
+    display: "7:10–7:20 AM",
+    name: "Pack up + grab everything"
+  },
+
+  {
+    section: "Morning",
+    start: 440,
+    end: 450,
+    display: "7:20–7:30 AM",
+    name: "Final prep + get on bus"
+  },
+
 
   // SCHOOL
-  ["School", "7:30–8:00", "Bus ride to school"],
-  ["School", "8:00–8:15", "Free period"],
-  ["School", "8:15–8:25", "Homeroom"],
-  ["School", "8:25–9:45", "Period 1"],
-  ["School", "9:45–11:05", "Period 2"],
-  ["School", "11:05–12:35", "Period 3"],
-  ["School", "12:35–1:05", "Lunch"],
-  ["School", "1:05–1:40", "Advisory"],
-  ["School", "1:40–3:00", "Period 4"],
-  ["School", "3:00–3:30", "Dismissal + bus ride home"],
+  {
+    section: "School",
+    start: 450,
+    end: 480,
+    display: "7:30–8:00 AM",
+    name: "Bus ride to school"
+  },
+
+  {
+    section: "School",
+    start: 480,
+    end: 495,
+    display: "8:00–8:15 AM",
+    name: "Free period"
+  },
+
+  {
+    section: "School",
+    start: 495,
+    end: 505,
+    display: "8:15–8:25 AM",
+    name: "Homeroom"
+  },
+
+  {
+    section: "School",
+    start: 505,
+    end: 585,
+    display: "8:25–9:45 AM",
+    name: "Period 1"
+  },
+
+  {
+    section: "School",
+    start: 585,
+    end: 665,
+    display: "9:45–11:05 AM",
+    name: "Period 2"
+  },
+
+  {
+    section: "School",
+    start: 665,
+    end: 755,
+    display: "11:05 AM–12:35 PM",
+    name: "Period 3"
+  },
+
+  {
+    section: "School",
+    start: 755,
+    end: 785,
+    display: "12:35–1:05 PM",
+    name: "Lunch"
+  },
+
+  {
+    section: "School",
+    start: 785,
+    end: 820,
+    display: "1:05–1:40 PM",
+    name: "Advisory"
+  },
+
+  {
+    section: "School",
+    start: 820,
+    end: 900,
+    display: "1:40–3:00 PM",
+    name: "Period 4"
+  },
+
+  {
+    section: "School",
+    start: 900,
+    end: 930,
+    display: "3:00–3:30 PM",
+    name: "Dismissal + bus ride home"
+  },
+
 
   // AFTER SCHOOL
-  ["After School", "3:30–3:50", "Snack + decompress"],
-  ["After School", "3:50–6:00", "LLCS jobs / work"],
-  ["After School", "6:00–6:30", "Dinner"],
-  ["After School", "6:30–7:45", "Homework / studying"],
-  ["After School", "7:45–8:30", "Exercise / bike / outside"],
-  ["After School", "8:30–9:05", "Free time"],
-  ["After School", "9:05–9:25", "Pack backpack + lay out clothes"],
-  ["After School", "9:25–9:45", "Brush teeth + wind down"],
-  ["After School", "9:45 PM", "Sleep"]
+  {
+    section: "After School",
+    start: 930,
+    end: 950,
+    display: "3:30–3:50 PM",
+    name: "Snack + decompress"
+  },
+
+  {
+    section: "After School",
+    start: 950,
+    end: 1080,
+    display: "3:50–6:00 PM",
+    name: "LLCS jobs / work"
+  },
+
+  {
+    section: "After School",
+    start: 1080,
+    end: 1110,
+    display: "6:00–6:30 PM",
+    name: "Dinner"
+  },
+
+  {
+    section: "After School",
+    start: 1110,
+    end: 1185,
+    display: "6:30–7:45 PM",
+    name: "Homework / studying"
+  },
+
+  {
+    section: "After School",
+    start: 1185,
+    end: 1230,
+    display: "7:45–8:30 PM",
+    name: "Exercise / bike / outside"
+  },
+
+  {
+    section: "After School",
+    start: 1230,
+    end: 1265,
+    display: "8:30–9:05 PM",
+    name: "Free time"
+  },
+
+  {
+    section: "After School",
+    start: 1265,
+    end: 1285,
+    display: "9:05–9:25 PM",
+    name: "Pack backpack + lay out clothes"
+  },
+
+  {
+    section: "After School",
+    start: 1285,
+    end: 1305,
+    display: "9:25–9:45 PM",
+    name: "Brush teeth + wind down"
+  }
 
 ];
 
 
-// -----------------------------
-// BUILD SCHEDULE
-// -----------------------------
+/*
+====================================================
+DAILY STORAGE
+====================================================
+*/
 
-const container = document.getElementById("schedule");
+const todayKey =
+  new Date().toISOString().slice(0, 10);
 
-const groups = {};
+const savedDate =
+  localStorage.getItem("schedule-date");
+
+
+// Automatically clear old day's checkmarks
+if (savedDate !== todayKey) {
+
+  Object.keys(localStorage)
+    .filter(key => key.startsWith("schedule-check-"))
+    .forEach(key => localStorage.removeItem(key));
+
+  localStorage.setItem(
+    "schedule-date",
+    todayKey
+  );
+
+}
+
+
+/*
+====================================================
+BUILD SCHEDULE
+====================================================
+*/
+
+const container =
+  document.getElementById("schedule");
+
+let currentSection = "";
+
 
 schedule.forEach((item, index) => {
 
-  const section = item[0];
+  if (item.section !== currentSection) {
 
-  if (!groups[section]) {
-    groups[section] = [];
+    currentSection = item.section;
+
+    const sectionTitle =
+      document.createElement("div");
+
+    sectionTitle.className =
+      "section-title";
+
+    sectionTitle.textContent =
+      currentSection;
+
+    container.appendChild(sectionTitle);
+
   }
 
-  groups[section].push({
-    data: item,
-    index: index
-  });
 
-});
+  const card =
+    document.createElement("div");
 
+  card.className =
+    "card schedule-item";
 
-for (const section in groups) {
-
-  const title = document.createElement("div");
-
-  title.className = "section-title";
-  title.textContent = section;
-
-  container.appendChild(title);
+  card.id =
+    "row-" + index;
 
 
-  groups[section].forEach(item => {
+  const checkbox =
+    document.createElement("input");
 
-    const [_, time, name] = item.data;
+  checkbox.type = "checkbox";
 
-    const card = document.createElement("div");
-
-    card.className = "card schedule-item";
-
-    card.id = "row-" + item.index;
+  checkbox.id =
+    "schedule-check-" + index;
 
 
-    const checkbox = document.createElement("input");
-
-    checkbox.type = "checkbox";
-    checkbox.id = "check-" + item.index;
+  const saved =
+    localStorage.getItem(checkbox.id) === "true";
 
 
-    const saved =
-      localStorage.getItem(checkbox.id) === "true";
-
-    checkbox.checked = saved;
-
-    if (saved) {
-      card.classList.add("done");
-    }
+  checkbox.checked = saved;
 
 
-    checkbox.addEventListener("change", () => {
+  if (saved) {
+    card.classList.add("done");
+  }
+
+
+  checkbox.addEventListener(
+    "change",
+    () => {
 
       localStorage.setItem(
         checkbox.id,
@@ -317,42 +539,49 @@ for (const section in groups) {
         checkbox.checked
       );
 
-    });
+    }
+  );
 
 
-    const timeElement = document.createElement("div");
+  const time =
+    document.createElement("div");
 
-    timeElement.className = "time";
-    timeElement.textContent = time;
+  time.className = "time";
 
-
-    const nameElement = document.createElement("div");
-
-    nameElement.className = "name";
-    nameElement.textContent = name;
+  time.textContent =
+    item.display;
 
 
-    card.appendChild(checkbox);
-    card.appendChild(timeElement);
-    card.appendChild(nameElement);
+  const name =
+    document.createElement("div");
 
-    container.appendChild(card);
+  name.className = "name";
 
-  });
-
-}
+  name.textContent =
+    item.name;
 
 
-// -----------------------------
-// RESET
-// -----------------------------
+  card.appendChild(checkbox);
+  card.appendChild(time);
+  card.appendChild(name);
+
+  container.appendChild(card);
+
+});
+
+
+/*
+====================================================
+RESET TODAY
+====================================================
+*/
 
 function resetChecks() {
 
   schedule.forEach((_, index) => {
 
     localStorage.removeItem(
-      "check-" + index
+      "schedule-check-" + index
     );
 
   });
@@ -362,68 +591,25 @@ function resetChecks() {
 }
 
 
-// -----------------------------
-// TIME HELPERS
-// -----------------------------
-
-function convertTime(timeString) {
-
-  const match = timeString.match(
-    /(\d+):(\d+)\s*(AM|PM)/i
-  );
-
-  if (!match) return null;
-
-  let hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  const period = match[3].toUpperCase();
-
-  if (period === "AM" && hours === 12) {
-    hours = 0;
-  }
-
-  if (period === "PM" && hours !== 12) {
-    hours += 12;
-  }
-
-  return hours * 60 + minutes;
-
-}
-
-
-function parseRange(timeString) {
-
-  const parts = timeString.split("–");
-
-  if (parts.length !== 2) {
-    return null;
-  }
-
-  const start = convertTime(parts[0]);
-  const end = convertTime(parts[1]);
-
-  if (start === null || end === null) {
-    return null;
-  }
-
-  return {
-    start,
-    end
-  };
-
-}
-
-
-// -----------------------------
-// UPDATE CLOCK
-// -----------------------------
+/*
+====================================================
+LIVE CLOCK + CURRENT BLOCK
+====================================================
+*/
 
 function updateClock() {
 
   const now = new Date();
 
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
+  const hours =
+    now.getHours();
+
+  const minutes =
+    now.getMinutes();
+
+  const seconds =
+    now.getSeconds();
+
 
   const currentMinutes =
     hours * 60 + minutes;
@@ -451,18 +637,18 @@ function updateClock() {
     );
 
 
+  /*
+  Find current block
+  */
+
   let currentIndex = -1;
 
 
   schedule.forEach((item, index) => {
 
-    const range = parseRange(item[1]);
-
-    if (!range) return;
-
     if (
-      currentMinutes >= range.start &&
-      currentMinutes < range.end
+      currentMinutes >= item.start &&
+      currentMinutes < item.end
     ) {
 
       currentIndex = index;
@@ -472,12 +658,22 @@ function updateClock() {
   });
 
 
+  /*
+  Remove old highlights
+  */
+
   document
     .querySelectorAll(".schedule-item")
     .forEach(item => {
+
       item.classList.remove("active");
+
     });
 
+
+  /*
+  Highlight current block
+  */
 
   if (currentIndex !== -1) {
 
@@ -486,22 +682,20 @@ function updateClock() {
         "row-" + currentIndex
       );
 
+
     if (active) {
 
       active.classList.add("active");
-
-      active.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
 
     }
 
 
     document.getElementById("current").textContent =
-      "Now: " + schedule[currentIndex][2];
+      "Now: " + schedule[currentIndex].name;
 
-  } else {
+  }
+
+  else {
 
     document.getElementById("current").textContent =
       "Outside your scheduled blocks";
@@ -509,32 +703,48 @@ function updateClock() {
   }
 
 
-  // Progress from 5:30 AM → 9:45 PM
+  /*
+  Day progress
 
-  const startOfDay = 5 * 60 + 30;
-  const endOfDay = 21 * 60 + 45;
+  5:30 AM = 330 minutes
+  9:45 PM = 1305 minutes
+  */
 
-  let percent =
-    ((currentMinutes - startOfDay) /
-    (endOfDay - startOfDay)) * 100;
+  const dayStart = 330;
+  const dayEnd = 1305;
 
-  percent =
-    Math.max(0, Math.min(100, percent));
+
+  let progress =
+    ((currentMinutes - dayStart) /
+    (dayEnd - dayStart)) * 100;
+
+
+  progress =
+    Math.max(
+      0,
+      Math.min(100, progress)
+    );
+
 
   document.getElementById("progress").style.width =
-    percent + "%";
+    progress + "%";
 
 }
 
 
 updateClock();
 
-setInterval(updateClock, 1000);
+setInterval(
+  updateClock,
+  1000
+);
 
 
-// -----------------------------
-// SERVICE WORKER
-// -----------------------------
+/*
+====================================================
+SERVICE WORKER
+====================================================
+*/
 
 if ("serviceWorker" in navigator) {
 
